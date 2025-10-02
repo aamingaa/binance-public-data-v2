@@ -2,7 +2,7 @@ import os, sys, re, shutil
 import json
 from pathlib import Path
 from datetime import *
-import urllib.request
+import requests
 from argparse import ArgumentParser, RawTextHelpFormatter, ArgumentTypeError
 from enums import *
 
@@ -19,12 +19,13 @@ def get_download_url(file_url):
 
 def get_all_symbols(type):
   if type == 'um':
-    response = urllib.request.urlopen("https://fapi.binance.com/fapi/v1/exchangeInfo").read()
+    response = requests.get("https://fapi.binance.com/fapi/v1/exchangeInfo")
   elif type == 'cm':
-    response = urllib.request.urlopen("https://dapi.binance.com/dapi/v1/exchangeInfo").read()
+    response = requests.get("https://dapi.binance.com/dapi/v1/exchangeInfo")
   else:
-    response = urllib.request.urlopen("https://api.binance.com/api/v3/exchangeInfo").read()
-  return list(map(lambda symbol: symbol['symbol'], json.loads(response)['symbols']))
+    response = requests.get("https://api.binance.com/api/v3/exchangeInfo")
+  response.raise_for_status()
+  return list(map(lambda symbol: symbol['symbol'], response.json()['symbols']))
 
 def download_file(base_path, file_name, date_range=None, folder=None):
   download_path = "{}{}".format(base_path, file_name)
@@ -49,27 +50,31 @@ def download_file(base_path, file_name, date_range=None, folder=None):
 
   try:
     download_url = get_download_url(download_path)
-    dl_file = urllib.request.urlopen(download_url)
-    length = dl_file.getheader('content-length')
+    response = requests.get(download_url, stream=True)
+    response.raise_for_status()
+    
+    length = response.headers.get('content-length')
     if length:
       length = int(length)
-      blocksize = max(4096,length//100)
+      blocksize = max(4096, length//100)
+    else:
+      blocksize = 4096
 
     with open(save_path, 'wb') as out_file:
       dl_progress = 0
       print("\nFile Download: {}".format(save_path))
-      while True:
-        buf = dl_file.read(blocksize)   
-        if not buf:
-          break
-        dl_progress += len(buf)
-        out_file.write(buf)
-        done = int(50 * dl_progress / length)
-        sys.stdout.write("\r[%s%s]" % ('#' * done, '.' * (50-done)) )    
-        sys.stdout.flush()
+      for chunk in response.iter_content(chunk_size=blocksize):
+        if chunk:
+          dl_progress += len(chunk)
+          out_file.write(chunk)
+          if length:
+            done = int(50 * dl_progress / length)
+            sys.stdout.write("\r[%s%s]" % ('#' * done, '.' * (50-done)))
+            sys.stdout.flush()
 
-  except urllib.error.HTTPError:
-    print("\nFile not found: {}".format(download_url))
+  except requests.exceptions.RequestException as e:
+    print("\nFile not found or download error: {}".format(download_url))
+    print("Error: {}".format(str(e)))
     pass
 
 def convert_to_date_object(d):
