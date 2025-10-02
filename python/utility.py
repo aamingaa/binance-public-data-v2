@@ -28,21 +28,24 @@ def get_all_symbols(type):
 
 def download_file(base_path, file_name, date_range=None, folder=None):
   download_path = "{}{}".format(base_path, file_name)
+  file_prefix = '/Volumes/Ext-Disk'
+  
   if folder:
     base_path = os.path.join(folder, base_path)
   if date_range:
     date_range = date_range.replace(" ","_")
     base_path = os.path.join(base_path, date_range)
-  save_path = get_destination_dir(os.path.join(base_path, file_name), folder)
   
-
+  save_path = get_destination_dir(os.path.join(file_prefix, base_path, file_name), folder)
+  
   if os.path.exists(save_path):
     print("\nfile already exists! {}".format(save_path))
     return
   
-  # make the directory
-  if not os.path.exists(base_path):
-    Path(get_destination_dir(base_path)).mkdir(parents=True, exist_ok=True)
+  # 确保保存目录存在（在硬编码前缀下）
+  save_dir = os.path.dirname(save_path)
+  if not os.path.exists(save_dir):
+    Path(save_dir).mkdir(parents=True, exist_ok=True)
 
   try:
     download_url = get_download_url(download_path)
