@@ -27,15 +27,41 @@ def get_all_symbols(type):
   response.raise_for_status()
   return list(map(lambda symbol: symbol['symbol'], response.json()['symbols']))
 
+def extract_year_from_filename(file_name):
+  """从文件名中提取年份"""
+  import re
+  
+  # 匹配文件名中的年份模式
+  # 支持多种格式：
+  # 1. SYMBOL-INTERVAL-YEAR-MONTH.zip (月度数据)
+  # 2. SYMBOL-TYPE-DATE.zip (日度数据，DATE格式为YYYY-MM-DD)
+  # 3. SYMBOL-TYPE-YEAR-MONTH.zip (月度数据)
+  
+  patterns = [
+    r'(\d{4})-\d{2}\.zip$',  # 匹配 YYYY-MM.zip 格式
+    r'(\d{4})-\d{2}-\d{2}\.zip$',  # 匹配 YYYY-MM-DD.zip 格式
+    r'(\d{4})-\d{2}\.zip\.CHECKSUM$',  # 匹配校验文件
+    r'(\d{4})-\d{2}-\d{2}\.zip\.CHECKSUM$'  # 匹配校验文件
+  ]
+  
+  for pattern in patterns:
+    match = re.search(pattern, file_name)
+    if match:
+      return match.group(1)
+  
+  return None
+
 def download_file(base_path, file_name, date_range=None, folder=None):
   download_path = "{}{}".format(base_path, file_name)
   file_prefix = '/Volumes/Ext-Disk'
   
   if folder:
     base_path = os.path.join(folder, base_path)
-  if date_range:
-    date_range = date_range.replace(" ","_")
-    base_path = os.path.join(base_path, date_range)
+  
+  # 从文件名中提取年份，用于组织文件夹结构
+  year = extract_year_from_filename(file_name)
+  if year:
+    base_path = os.path.join(base_path, year)
   
   save_path = get_destination_dir(os.path.join(file_prefix, base_path, file_name), folder)
   

@@ -30,7 +30,7 @@ def fetch_symbols_before_2025():
                     datetime.timezone.utc
                 )
                 # 直观判断年份是否小于2025
-                if onboard_datetime.year < 2025:
+                if onboard_datetime.year < 2023:
                     valid_symbols.append(s)
             except Exception:
                 # 处理时间转换异常（理论上不会出现，保险措施）
