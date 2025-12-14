@@ -53,7 +53,8 @@ def extract_year_from_filename(file_name):
 
 def download_file(base_path, file_name, date_range=None, folder=None):
   download_path = "{}{}".format(base_path, file_name)
-  file_prefix = '/Volumes/Ext-Disk'
+  # file_prefix = '/Volumes/Ext-Disk'
+  file_prefix = '/Users/aming/data/ETHUSDT/fundingRate'
   
   if folder:
     base_path = os.path.join(folder, base_path)
@@ -182,7 +183,7 @@ def get_parser(parser_type):
       '-t', dest='type', required=True, choices=TRADING_TYPE,
       help='Valid trading types: {}'.format(TRADING_TYPE))
 
-  if parser_type == 'klines':
+  if parser_type == 'klines' or parser_type == 'fundingRate':
     parser.add_argument(
       '-i', dest='intervals', default=INTERVALS, nargs='+', choices=INTERVALS,
       help='single kline interval or multiple intervals separated by space\n-i 1m 1w means to download klines interval of 1minute and 1week')
