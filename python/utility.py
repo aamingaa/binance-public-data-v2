@@ -53,8 +53,8 @@ def extract_year_from_filename(file_name):
 
 def download_file(base_path, file_name, date_range=None, folder=None):
   download_path = "{}{}".format(base_path, file_name)
-  # file_prefix = '/Volumes/Ext-Disk'
-  file_prefix = '/Users/aming/data/ETHUSDT/fundingRate'
+  file_prefix = '/Volumes/Ext-Disk'
+  # file_prefix = '/Users/aming/data/ETHUSDT/fundingRate'
   
   if folder:
     base_path = os.path.join(folder, base_path)
