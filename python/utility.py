@@ -17,6 +17,21 @@ def get_destination_dir(file_url, folder=None):
 def get_download_url(file_url):
   return "{}{}".format(BASE_URL, file_url)
 
+def get_download_log_path(save_path):
+  log_file = os.environ.get('DOWNLOAD_LOG_FILE')
+  if log_file:
+    return log_file
+  if save_path.startswith('/Volumes/Ext-Disk/'):
+    return '/Volumes/Ext-Disk/downloaded_files.log'
+  return os.path.join(os.path.dirname(os.path.realpath(__file__)), 'downloaded_files.log')
+
+def record_downloaded_file(status, download_url, save_path, file_size=0, message=''):
+  log_path = get_download_log_path(save_path)
+  Path(os.path.dirname(log_path)).mkdir(parents=True, exist_ok=True)
+  downloaded_at = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+  with open(log_path, 'a') as log_file:
+    log_file.write("{}\t{}\t{} bytes\t{}\t{}\t{}\n".format(downloaded_at, status, file_size, download_url, save_path, message))
+
 def get_all_symbols(type):
   if type == 'um':
     response = requests.get("https://fapi.binance.com/fapi/v1/exchangeInfo")
@@ -65,9 +80,11 @@ def download_file(base_path, file_name, date_range=None, folder=None):
     base_path = os.path.join(base_path, year)
   
   save_path = get_destination_dir(os.path.join(file_prefix, base_path, file_name), folder)
+  download_url = get_download_url(download_path)
   
   if os.path.exists(save_path):
     print("\nfile already exists! {}".format(save_path))
+    record_downloaded_file('EXISTS', download_url, save_path, os.path.getsize(save_path), 'file already exists')
     return
   
   # 确保保存目录存在（在硬编码前缀下）
@@ -76,7 +93,6 @@ def download_file(base_path, file_name, date_range=None, folder=None):
     Path(save_dir).mkdir(parents=True, exist_ok=True)
 
   try:
-    download_url = get_download_url(download_path)
     response = requests.get(download_url, stream=True)
     response.raise_for_status()
     
@@ -98,10 +114,13 @@ def download_file(base_path, file_name, date_range=None, folder=None):
             done = int(50 * dl_progress / length)
             sys.stdout.write("\r[%s%s]" % ('#' * done, '.' * (50-done)))
             sys.stdout.flush()
+      record_downloaded_file('DOWNLOADED', download_url, save_path, dl_progress, 'download completed')
+      print("\nLogged downloaded file: {}".format(get_download_log_path(save_path)))
 
   except requests.exceptions.RequestException as e:
     print("\nFile not found or download error: {}".format(download_url))
     print("Error: {}".format(str(e)))
+    record_downloaded_file('FAILED', download_url, save_path, 0, str(e))
     pass
 
 def convert_to_date_object(d):
@@ -190,5 +209,3 @@ def get_parser(parser_type):
 
 
   return parser
-
-
