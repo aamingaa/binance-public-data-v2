@@ -93,7 +93,11 @@ if __name__ == "__main__":
     parser = get_parser('fundingRate')
     args = parser.parse_args(sys.argv[1:])
 
-    if not args.symbols:
+    if not args.symbols and args.type == 'um':
+      print("using default USD-M symbols")
+      symbols = DEFAULT_UM_SYMBOLS
+      num_symbols = len(symbols)
+    elif not args.symbols:
       print("fetching all symbols from exchange")
       symbols = get_all_symbols(args.type)
       num_symbols = len(symbols)
@@ -112,4 +116,3 @@ if __name__ == "__main__":
         download_monthly_fundingRate(args.type, symbols, num_symbols, args.intervals, args.years, args.months, args.startDate, args.endDate, args.folder, args.checksum)
     if args.skip_daily == 0:
       download_daily_fundingRate(args.type, symbols, num_symbols, args.intervals, dates, args.startDate, args.endDate, args.folder, args.checksum)
-

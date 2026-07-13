@@ -22,15 +22,27 @@ def get_download_log_path(save_path):
   if log_file:
     return log_file
   if save_path.startswith('/Volumes/Ext-Disk/'):
-    return '/Volumes/Ext-Disk/downloaded_files.log'
+    return '/Volumes/Ext-Disk/data/downloaded_files.log'
   return os.path.join(os.path.dirname(os.path.realpath(__file__)), 'downloaded_files.log')
 
+def get_fallback_download_log_path(save_path):
+  return os.path.join(os.path.dirname(save_path), 'downloaded_files.log')
+
 def record_downloaded_file(status, download_url, save_path, file_size=0, message=''):
-  log_path = get_download_log_path(save_path)
-  Path(os.path.dirname(log_path)).mkdir(parents=True, exist_ok=True)
   downloaded_at = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
-  with open(log_path, 'a') as log_file:
-    log_file.write("{}\t{}\t{} bytes\t{}\t{}\t{}\n".format(downloaded_at, status, file_size, download_url, save_path, message))
+  log_line = "{}\t{}\t{} bytes\t{}\t{}\t{}\n".format(downloaded_at, status, file_size, download_url, save_path, message)
+  log_paths = [get_download_log_path(save_path), get_fallback_download_log_path(save_path)]
+
+  for log_path in log_paths:
+    try:
+      Path(os.path.dirname(log_path) or '.').mkdir(parents=True, exist_ok=True)
+      with open(log_path, 'a') as log_file:
+        log_file.write(log_line)
+      return log_path
+    except OSError as e:
+      print("\nUnable to write download log {}: {}".format(log_path, str(e)))
+
+  return None
 
 def get_all_symbols(type):
   if type == 'um':
@@ -114,8 +126,9 @@ def download_file(base_path, file_name, date_range=None, folder=None):
             done = int(50 * dl_progress / length)
             sys.stdout.write("\r[%s%s]" % ('#' * done, '.' * (50-done)))
             sys.stdout.flush()
-      record_downloaded_file('DOWNLOADED', download_url, save_path, dl_progress, 'download completed')
-      print("\nLogged downloaded file: {}".format(get_download_log_path(save_path)))
+      log_path = record_downloaded_file('DOWNLOADED', download_url, save_path, dl_progress, 'download completed')
+      if log_path:
+        print("\nLogged downloaded file: {}".format(log_path))
 
   except requests.exceptions.RequestException as e:
     print("\nFile not found or download error: {}".format(download_url))
